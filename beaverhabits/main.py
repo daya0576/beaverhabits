@@ -62,8 +62,22 @@ init_gui_routes(app)
 if settings.SENTRY_DSN:
     logger.info("Setting up Sentry...")
     import sentry_sdk
+    from sentry_sdk.integrations.fastapi import FastApiIntegration
+    from sentry_sdk.integrations.loguru import LoguruIntegration
+    from sentry_sdk.integrations.starlette import StarletteIntegration
 
-    sentry_sdk.init(settings.SENTRY_DSN, send_default_pii=True)
+    # Auto-enabled integrations (anthropic, aiohttp, httpx, sqlalchemy, ...)
+    # cost ~25 MB RSS per worker; enable only the ones we rely on.
+    sentry_sdk.init(
+        settings.SENTRY_DSN,
+        send_default_pii=True,
+        auto_enabling_integrations=False,
+        integrations=[
+            StarletteIntegration(),
+            FastApiIntegration(),
+            LoguruIntegration(),
+        ],
+    )
 
 
 @app.middleware("http")
