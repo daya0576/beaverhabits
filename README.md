@@ -2,6 +2,7 @@
 
 ![GitHub Release](https://img.shields.io/github/v/release/daya0576/beaverhabits)
 ![Docker Pulls](https://img.shields.io/docker/pulls/daya0576/beaverhabits)
+[![App Store](https://img.shields.io/badge/App_Store-iOS_%26_iPadOS-0D96F6?logo=apple&logoColor=white)](https://apps.apple.com/app/beaver-habit-tracker/id6761638183)
 ![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/daya0576/beaverhabits/fly.yml)
 ![Uptime Robot ratio (30 days)](https://img.shields.io/uptimerobot/ratio/m796940918-864324d021343c6ace874b58)
 
@@ -19,7 +20,7 @@ A self-hosted habit tracking app without "Goals"
 - [Apple Shortcut](https://github.com/daya0576/beaverhabits/discussions/50#discussion-7746029): A shortcut for sharing the App on iPhone
 - [Home Assistant Switch](https://github.com/daya0576/beaverhabits/issues/55#issuecomment-2569685687): A switch for home assistant to mark a habit as done
 - [CalDAV bridge](https://github.com/daya0576/beaverhabits/discussions/114): Run a calDAV server that hosts the habits as tasks
-- [iOS Native App](https://github.com/daya0576/beaverhabits/wiki/iOS-Native-App): An offline-first native iOS client
+- [iOS & iPadOS App](https://apps.apple.com/app/beaver-habit-tracker/id6761638183): Offline-first native client on the App Store ([sync architecture](https://github.com/daya0576/beaverhabits/wiki/iOS-Native-App))
 - ...
 
 
@@ -31,6 +32,7 @@ Zero configuration, high availability, and low latency powered by global edge ne
 
 - Demo: https://beaverhabits.com/demo
 - Pricing Plans: https://beaverhabits.com
+- iOS & iPadOS App: https://apps.apple.com/app/beaver-habit-tracker/id6761638183
 
 ## Self-Hosting
 
