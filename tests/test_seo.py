@@ -79,6 +79,7 @@ def test_privacy_terms_and_demo_seo_metadata():
     assert '<meta name="robots" content="index, follow">' in astro_src
     assert '<meta property="og:title" content="Privacy Policy - Beaver Habit Tracker">' in astro_src
     assert '<meta property="og:title" content="Terms of Service - Beaver Habit Tracker">' in astro_src
+    assert astro_src.count('https://beaverhabits.com/landing/statics/screenshot-1.jpg') == 4
 
     layout_src = inspect.getsource(layout.custom_headers)
     assert "https://beaverhabits.com/landing/statics/screenshot-1.jpg" in layout_src
