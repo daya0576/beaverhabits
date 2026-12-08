@@ -14,8 +14,5 @@ Disallow: /auth/
 Disallow: /metrics
 Disallow: /health
 
-# Crawl delay to be polite
-Crawl-delay: 1
-
 # Sitemap
 Sitemap: https://beaverhabits.com/sitemap.xml

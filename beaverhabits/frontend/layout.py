@@ -83,7 +83,7 @@ def custom_headers(
         <meta property="og:url" content="{page_url}">
         <meta property="og:title" content="{meta_title}">
         <meta property="og:description" content="{meta_description}">
-        <meta property="og:image" content="https://beaverhabits.com/statics/images/apple-touch-icon-v4.png">
+        <meta property="og:image" content="https://beaverhabits.com/landing/statics/screenshot-1.jpg">
         <meta property="og:site_name" content="Beaver Habit Tracker">
         
         <!-- Twitter -->
@@ -91,7 +91,7 @@ def custom_headers(
         <meta name="twitter:url" content="{page_url}">
         <meta name="twitter:title" content="{meta_title}">
         <meta name="twitter:description" content="{meta_description}">
-        <meta name="twitter:image" content="https://beaverhabits.com/statics/images/apple-touch-icon-v4.png">
+        <meta name="twitter:image" content="https://beaverhabits.com/landing/statics/screenshot-1.jpg">
         
         <!-- Structured Data (JSON-LD) -->
         <script type="application/ld+json">
@@ -102,7 +102,7 @@ def custom_headers(
             "url": "https://beaverhabits.com",
             "description": "A minimal habit tracking app without Goals",
             "applicationCategory": "ProductivityApplication",
-            "operatingSystem": "Web, iOS, Android",
+            "operatingSystem": "Web, iOS, iPadOS",
             "offers": {{
                 "@type": "Offer",
                 "price": "0",
@@ -110,7 +110,7 @@ def custom_headers(
             }},
             "author": {{
                 "@type": "Person",
-                "name": "daya0576",
+                "name": "Henry Zhu",
                 "url": "https://github.com/daya0576"
             }}
         }}
@@ -149,7 +149,7 @@ def show_help_dialog():
 
                 items = {
                     "Documentation": "https://github.com/daya0576/beaverhabits/wiki",
-                    "Supporter": "https://www.beaverhabits.com/pricing",
+                    "Supporter": "https://beaverhabits.com/#pricing",
                     "YouTube": "https://www.youtube.com/@beaverhabits",
                     "Bugs & Feature Requests": "https://github.com/daya0576/beaverhabits/issues",
                 }
