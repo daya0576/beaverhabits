@@ -26,9 +26,7 @@ def terms_page():
         '<meta property="og:title" content="Terms of Service - Beaver Habit Tracker">'
         '<meta property="og:description" content="Terms of Service for Beaver Habit Tracker.">'
         '<meta property="og:site_name" content="Beaver Habit Tracker">'
-        '<meta property="og:image" content="https://beaverhabits.com/landing/statics/screenshot-1.jpg">'
-        '<meta name="twitter:card" content="summary_large_image">'
-        '<meta name="twitter:image" content="https://beaverhabits.com/landing/statics/screenshot-1.jpg">'
+        '<meta name="twitter:card" content="summary">'
         '<meta name="twitter:title" content="Terms of Service - Beaver Habit Tracker">'
         '<meta name="twitter:description" content="Terms of Service for Beaver Habit Tracker.">'
     )
@@ -46,9 +44,7 @@ def privacy_page():
         '<meta property="og:title" content="Privacy Policy - Beaver Habit Tracker">'
         '<meta property="og:description" content="Privacy Policy for Beaver Habit Tracker.">'
         '<meta property="og:site_name" content="Beaver Habit Tracker">'
-        '<meta property="og:image" content="https://beaverhabits.com/landing/statics/screenshot-1.jpg">'
-        '<meta name="twitter:card" content="summary_large_image">'
-        '<meta name="twitter:image" content="https://beaverhabits.com/landing/statics/screenshot-1.jpg">'
+        '<meta name="twitter:card" content="summary">'
         '<meta name="twitter:title" content="Privacy Policy - Beaver Habit Tracker">'
         '<meta name="twitter:description" content="Privacy Policy for Beaver Habit Tracker.">'
     )

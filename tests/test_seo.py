@@ -38,7 +38,7 @@ def test_astro_routes_get_and_head(tmp_path, monkeypatch):
     assert "Sitemap: https://beaverhabits.com/sitemap.xml" in robots_text
 
     sitemap_text = client.get("/sitemap.xml").text
-    assert "2026-12-04" in sitemap_text
+    assert sitemap_text.count("2026-12-08") == 5
 
     for path in ["/pricing", "/pricing/"]:
         get_resp = client.get(path, follow_redirects=False)
@@ -79,7 +79,7 @@ def test_privacy_terms_and_demo_seo_metadata():
     assert '<meta name="robots" content="index, follow">' in astro_src
     assert '<meta property="og:title" content="Privacy Policy - Beaver Habit Tracker">' in astro_src
     assert '<meta property="og:title" content="Terms of Service - Beaver Habit Tracker">' in astro_src
-    assert astro_src.count('https://beaverhabits.com/landing/statics/screenshot-1.jpg') == 4
+    assert '<meta name="twitter:card" content="summary">' in astro_src
 
     layout_src = inspect.getsource(layout.custom_headers)
     assert "https://beaverhabits.com/landing/statics/screenshot-1.jpg" in layout_src
