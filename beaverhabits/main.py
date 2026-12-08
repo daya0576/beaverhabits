@@ -3,6 +3,7 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.responses import Response
 
 from beaverhabits.app.app import init_auth_routes
 from beaverhabits.app.db import create_db_and_tables
@@ -80,14 +81,30 @@ if settings.SENTRY_DSN:
     )
 
 
+PUBLIC_HEAD_PATHS = {"/demo", "/privacy", "/terms", "/login", "/register"}
+NOINDEX_API_DOC_PATHS = {"/docs", "/redoc", "/openapi.json"}
+
+
 @app.middleware("http")
 async def Digest(request: Request, call_next):
     start_time = time.perf_counter()
+    original_method = request.method
+    is_public_head = original_method == "HEAD" and request.url.path in PUBLIC_HEAD_PATHS
+    if is_public_head:
+        request.scope["method"] = "GET"
     response = await call_next(request)
+    if request.url.path in NOINDEX_API_DOC_PATHS:
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    if is_public_head:
+        if hasattr(response, "body_iterator") and response.body_iterator is not None:
+            async for _ in response.body_iterator:
+                pass
+        headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+        response = Response(status_code=response.status_code, headers=headers)
     process_time = (time.perf_counter() - start_time) * 1000
     response.headers["X-Process-Time"] = str(process_time)
     logger.info(
-        f"DIGEST {request.method} {request.url.path} {response.status_code} {process_time:.0f}ms"
+        f"DIGEST {original_method} {request.url.path} {response.status_code} {process_time:.0f}ms"
     )
     return response
 
