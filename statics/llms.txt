@@ -1,0 +1,28 @@
+# Beaver Habit Tracker
+
+> A minimalist, open-source habit tracking app without goals—available on iOS, Web Cloud, and self-hosted Docker. Created by Henry Zhu (daya0576).
+
+## Product Overview
+
+- **Philosophy**: Track daily habits without rigid numeric goals or streak anxiety. Visual check-ins and heatmaps turn showing up into its own reward.
+- **Platforms**: Native iOS/iPadOS App (offline-first, optional iCloud sync), Hosted Web App, and Self-Hosted Docker container.
+- **Data Ownership**: Full JSON export/import, automated backups, and RESTful API.
+
+## Key Links
+
+- [Homepage](https://beaverhabits.com/): Product overview, features, pricing, and FAQ
+- [Interactive Live Demo](https://beaverhabits.com/demo): Try Beaver Habit Tracker directly in your browser without signing up
+- [iOS App on Apple App Store](https://apps.apple.com/app/beaver-habit-tracker/id6761638183): Native offline-first iPhone & iPad app
+- [Open-Source GitHub Repository](https://github.com/daya0576/beaverhabits): Source code, Docker self-hosting guide, and issue tracker
+- [Self-Hosting & User Wiki](https://github.com/daya0576/beaverhabits/wiki): Docker Compose examples, environment variables, and REST API docs
+- [Privacy Policy](https://beaverhabits.com/privacy): Web service privacy policy
+- [iOS Privacy Policy](https://beaverhabits.com/privacy/ios): Local-first iOS & iCloud privacy details
+- [Terms of Service](https://beaverhabits.com/terms): Terms of service
+
+## Creator
+
+- **Henry Zhu (`@daya0576`)** — Site Reliability Engineer & open-source developer
+  - [Personal Blog](https://changchen.me/)
+  - [GitHub](https://github.com/daya0576)
+  - [LinkedIn](https://www.linkedin.com/in/daya0576/)
+  - [X / Twitter](https://x.com/daya0576)

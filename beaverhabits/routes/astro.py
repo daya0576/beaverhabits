@@ -70,6 +70,10 @@ def init_astro_routes(fastapi_app: FastAPI) -> None:
     async def robots():
         return FileResponse("statics/robots.txt", media_type="text/plain")
 
+    @fastapi_app.api_route("/llms.txt", methods=["GET", "HEAD"])
+    async def llms():
+        return FileResponse("statics/llms.txt", media_type="text/plain")
+
     @fastapi_app.api_route("/sitemap.xml", methods=["GET", "HEAD"])
     async def sitemap():
         return FileResponse("statics/sitemap.xml", media_type="application/xml")

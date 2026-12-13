@@ -26,12 +26,16 @@ def test_astro_routes_get_and_head(tmp_path, monkeypatch):
     astro.init_astro_routes(test_app)
     client = TestClient(test_app)
 
-    for path in ["/robots.txt", "/sitemap.xml", "/", "/privacy/ios", "/privacy/ios/"]:
+    for path in ["/robots.txt", "/llms.txt", "/sitemap.xml", "/", "/privacy/ios", "/privacy/ios/"]:
         get_resp = client.get(path)
         head_resp = client.head(path)
         assert get_resp.status_code == 200
         assert head_resp.status_code == 200
         assert head_resp.content == b""
+
+    llms_text = client.get("/llms.txt").text
+    assert "# Beaver Habit Tracker" in llms_text
+    assert "linkedin.com/in/daya0576" in llms_text
 
     robots_text = client.get("/robots.txt").text
     assert "Crawl-delay" not in robots_text
@@ -85,6 +89,7 @@ def test_privacy_terms_and_demo_seo_metadata():
     assert "https://beaverhabits.com/landing/statics/screenshot-1.jpg" in layout_src
     assert '"operatingSystem": "Web, iOS, iPadOS"' in layout_src
     assert '"name": "Henry Zhu"' in layout_src
+    assert '"https://www.linkedin.com/in/daya0576/"' in layout_src
 
     help_src = inspect.getsource(layout.show_help_dialog)
     assert "https://beaverhabits.com/#pricing" in help_src

@@ -62,7 +62,7 @@ def custom_headers(
     is_demo_home = path == "/demo"
     meta_title = title or ("Live Demo - Beaver Habit Tracker" if is_demo_home else const.PAGE_TITLE)
     meta_description = description or (
-        "Try the interactive Beaver Habit Tracker demo in your browser. Track daily habits without goals, no sign-up required."
+        "Try the interactive Beaver Habit Tracker live demo in your browser—minimalist open-source, self-hosted & iOS habit tracker without goals, no sign-up required."
         if is_demo_home
         else "A minimal habit tracking app without Goals. Track your daily habits with a simple, privacy-focused interface."
     )
@@ -110,8 +110,17 @@ def custom_headers(
             }},
             "author": {{
                 "@type": "Person",
+                "@id": "https://changchen.me/#person",
                 "name": "Henry Zhu",
-                "url": "https://github.com/daya0576"
+                "alternateName": "daya0576",
+                "url": "https://changchen.me/",
+                "sameAs": [
+                    "https://changchen.me/",
+                    "https://github.com/daya0576",
+                    "https://www.linkedin.com/in/daya0576/",
+                    "https://cn.linkedin.com/in/daya0576",
+                    "https://x.com/daya0576"
+                ]
             }}
         }}
         </script>
