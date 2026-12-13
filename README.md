@@ -44,6 +44,10 @@ Simply search for "Beaver Habit Tracker" in the Community Apps store!
 
 [Easypanel](https://easypanel.io/) can deploy Beaver Habit Tracker with one click using its [official template](https://easypanel.io/templates/beaverhabits), which runs the Docker image above with a persistent volume for you.
 
+### Weeny Cloud
+
+[Deploy Beaver Habit Tracker on Weeny Cloud](https://weeny.cloud/deploy/beaver-habit-tracker) with one click, persistent storage, and a private HTTPS URL.
+
 ### Ship with Docker
 
 ```bash
