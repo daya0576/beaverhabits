@@ -5,9 +5,12 @@ import tracemalloc
 
 import nicegui
 import psutil
-from fastapi import APIRouter, FastAPI, HTTPException, status
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
 from fastapi.responses import Response
 from psutil._common import bytes2human
+
+from beaverhabits.app.db import User
+from beaverhabits.app.dependencies import current_admin_user
 
 try:
     from beaverhabits.version import IDENTITY
@@ -94,7 +97,10 @@ def init_metrics_routes(app: FastAPI) -> None:
 
 
 @router.get(
-    "/debug/tracemalloc/{action}", summary="Start tracemalloc", include_in_schema=False
+    "/debug/tracemalloc/{action}",
+    summary="Start tracemalloc",
+    include_in_schema=False,
+    dependencies=[Depends(current_admin_user)],
 )
 def tracemalloc_control(action: str, nframe: int = 25):
     if action == "start":
@@ -109,7 +115,10 @@ def tracemalloc_control(action: str, nframe: int = 25):
 
 
 @router.get(
-    "/debug/snapshot", summary="Show top X memory allocations", include_in_schema=False
+    "/debug/snapshot",
+    summary="Show top X memory allocations",
+    include_in_schema=False,
+    dependencies=[Depends(current_admin_user)],
 )
 def tracemalloc_snapshot(count: int = 20):
     # Check for sensible input
@@ -150,8 +159,12 @@ def tracemalloc_snapshot(count: int = 20):
     }
 
 
-@router.get("/debug/heap/{p:path}", include_in_schema=False)
-def heap_usage(p: str):
+@router.get(
+    "/debug/heap/{p:path}",
+    include_in_schema=False,
+    dependencies=[Depends(current_admin_user)],
+)
+def heap_usage(p: str, _: User = Depends(current_admin_user)):
     gc.collect()
 
     # grouping the items by

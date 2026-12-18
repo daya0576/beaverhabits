@@ -64,15 +64,46 @@ if settings.SENTRY_DSN:
     logger.info("Setting up Sentry...")
     import sentry_sdk
     from sentry_sdk.integrations.fastapi import FastApiIntegration
+    from sentry_sdk.integrations.logging import ignore_logger
     from sentry_sdk.integrations.loguru import LoguruIntegration
     from sentry_sdk.integrations.starlette import StarletteIntegration
+
+    from beaverhabits.version import IDENTITY
+
+    for noisy_logger in ("engineio.server", "socketio.server"):
+        ignore_logger(noisy_logger)
+
+    def _sentry_before_send(event: dict, hint: dict) -> dict | None:
+        exc_info = hint.get("exc_info")
+        if exc_info:
+            exc_type, _, exc_tb = exc_info
+            type_name = getattr(exc_type, "__name__", "")
+            if type_name in (
+                "ConnectionClosed",
+                "ConnectionClosedOK",
+                "ConnectionClosedError",
+            ):
+                return None
+            if exc_type is KeyError and exc_tb is not None:
+                tb = exc_tb
+                while tb.tb_next is not None:
+                    tb = tb.tb_next
+                code = tb.tb_frame.f_code
+                if code.co_name == "delete" and code.co_filename.endswith(
+                    "nicegui/client.py"
+                ):
+                    return None
+        return event
 
     # Auto-enabled integrations (anthropic, aiohttp, httpx, sqlalchemy, ...)
     # cost ~25 MB RSS per worker; enable only the ones we rely on.
     sentry_sdk.init(
         settings.SENTRY_DSN,
+        release=IDENTITY,
+        environment=settings.ENV,
         send_default_pii=True,
         auto_enabling_integrations=False,
+        before_send=_sentry_before_send,
         integrations=[
             StarletteIntegration(),
             FastApiIntegration(),

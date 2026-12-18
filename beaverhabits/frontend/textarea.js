@@ -29,6 +29,12 @@ export default {
       emitting: true,
     };
   },
+  beforeUnmount() {
+    if (typeof parseHtmlId === "function" && typeof mounted_app !== "undefined") {
+      const element = mounted_app.elements[parseHtmlId(this.$props.id)];
+      if (element) element.props.value = this.inputValue;
+    }
+  },
   watch: {
     value(newValue) {
       this.emitting = false;
@@ -43,7 +49,7 @@ export default {
   computed: {
     shadowText() {
       if (!this.inputValue) return "";
-      const matchingOption = this._autocomplete.find((option) =>
+      const matchingOption = this._autocomplete?.find((option) =>
         option.toLowerCase().startsWith(this.inputValue.toLowerCase()),
       );
       return matchingOption ? matchingOption.slice(this.inputValue.length) : "";

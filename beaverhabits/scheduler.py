@@ -7,6 +7,9 @@ from beaverhabits import views
 from beaverhabits.configs import settings
 
 
+DEFAULT_DAILY_SECONDS = 60 * 60 * 24
+
+
 async def daily_backup_task():
     logger.info("Starting daily backup task")
     while True:
@@ -18,8 +21,11 @@ async def daily_backup_task():
         )
         wait_time = (next_run - now).total_seconds()
 
-        if settings.DAILY_BACKUP_INTERVAL:
-            # If the backup interval is set, adjust the next run time
+        if (
+            settings.DAILY_BACKUP_INTERVAL > 0
+            and settings.DAILY_BACKUP_INTERVAL != DEFAULT_DAILY_SECONDS
+        ):
+            # Only override midnight alignment when a custom interval is set
             wait_time = settings.DAILY_BACKUP_INTERVAL
 
         await asyncio.sleep(wait_time)

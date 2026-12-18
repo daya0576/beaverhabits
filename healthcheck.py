@@ -1,13 +1,14 @@
 import sys
-import requests
+import urllib.error
+import urllib.request
 
 
 def check_service():
     try:
-        response = requests.get("http://localhost:8080/health")
-        if response.status_code == 200:
-            sys.exit(0)
-    except requests.exceptions.RequestException as e:
+        with urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=2) as resp:
+            if resp.status == 200:
+                sys.exit(0)
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
         print(f"Health check failed: {e}")
 
     sys.exit(1)

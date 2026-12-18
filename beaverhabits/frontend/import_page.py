@@ -1,4 +1,5 @@
 import csv
+import datetime
 import json
 from io import StringIO
 
@@ -35,6 +36,25 @@ async def import_from_json(text: str) -> HabitList:
     return habit_list
 
 
+def _parse_csv_done(raw_value: str | None, habit_name: str, day: str) -> bool:
+    if raw_value is None:
+        return False
+    val = raw_value.strip()
+    if not val:
+        return False
+    upper = val.upper()
+    if upper in {"UNKNOWN", "NO", "FALSE", "SKIP"}:
+        return False
+    if upper in {"YES", "TRUE"}:
+        return True
+    try:
+        return float(val) > 0
+    except ValueError:
+        raise ValueError(
+            f"Invalid CSV value '{val}' for habit '{habit_name}' on {day}"
+        ) from None
+
+
 async def import_from_csv(text: str) -> HabitList:
     """Import from CSV
 
@@ -43,21 +63,41 @@ async def import_from_csv(text: str) -> HabitList:
     2024-01-22,-1,-1,-1,-1,
     2024-01-21,2,-1,-1,-1,
     """
-    data = []
-    reader = csv.DictReader(StringIO(text))
-    for row in reader:
-        data.append(row)
+    cleaned = text.lstrip("\ufeff")
+    reader = csv.DictReader(StringIO(cleaned))
+    if not reader.fieldnames:
+        raise ValueError("CSV file is empty or missing headers")
 
-    headers = list(data[0].keys())
+    headers = [h for h in reader.fieldnames if h is not None]
+    date_col = next((h for h in headers if h.strip().lower() == "date"), None)
+    if date_col is None:
+        raise ValueError("CSV file is missing a 'Date' column")
+
+    data = [row for row in reader if any((v or "").strip() for v in row.values())]
+    if not data:
+        raise ValueError("CSV file contains no habit rows")
+
+    habit_columns = [h for h in headers if h != date_col and h.strip()]
+    if not habit_columns:
+        raise ValueError("CSV file contains no habit columns")
 
     habits = []
-    for habit_name in headers[1:]:
-        if not habit_name:
-            continue
-        habit = {"name": habit_name, "records": []}
+    for habit_name in habit_columns:
+        habit = {"name": habit_name.strip(), "records": []}
         for row in data:
-            day = row["Date"]
-            done = True if row[habit_name] and int(row[habit_name]) > 0 else False
+            raw_day = (row.get(date_col) or "").strip()
+            if not raw_day:
+                continue
+            try:
+                day = datetime.date.fromisoformat(raw_day).strftime("%Y-%m-%d")
+            except ValueError:
+                try:
+                    day = datetime.datetime.strptime(raw_day, "%Y-%m-%d").strftime(
+                        "%Y-%m-%d"
+                    )
+                except ValueError:
+                    raise ValueError(f"Invalid date '{raw_day}' in CSV") from None
+            done = _parse_csv_done(row.get(habit_name), habit_name, day)
             habit["records"].append({"day": day, "done": done})
         habits.append(habit)
 
@@ -110,6 +150,9 @@ def import_ui_page(user: User):
             )
         except json.JSONDecodeError:
             ui.notify("Import failed: Invalid JSON", color="negative", position="top")
+        except (ValueError, UnicodeDecodeError) as error:
+            logger.warning(f"Import validation failed: {error}")
+            ui.notify(f"Import failed: {error}", color="negative", position="top")
         except Exception as error:
             logger.exception("Import failed")
             ui.notify(str(error), color="negative", position="top")

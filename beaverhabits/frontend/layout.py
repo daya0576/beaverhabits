@@ -229,9 +229,17 @@ def layout(
             ui.space()
 
             if habit:
-                edit_dialog = habit_edit_dialog(habit)
+                edit_dialog: ui.dialog | None = None
+
+                def open_edit_dialog() -> None:
+                    nonlocal edit_dialog
+                    if edit_dialog is None:
+                        with edit_btn.client.content:
+                            edit_dialog = habit_edit_dialog(habit)
+                    edit_dialog.open()
+
                 edit_btn = menu_icon_button("sym_r_pen_size_3", tooltip="Edit habit")
-                edit_btn.on_click(edit_dialog.open)
+                edit_btn.on_click(open_edit_dialog)
             elif habit_list and "add" in page_path():
                 with menu_icon_button("sym_o_swap_vert", tooltip="Sort"):
                     sort_menu(habit_list)

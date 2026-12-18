@@ -22,7 +22,11 @@ from beaverhabits.app.auth import (
 from beaverhabits.app.crud import get_customer_list, get_user_count, get_user_list
 from beaverhabits.app.db import User
 from beaverhabits.configs import settings
-from beaverhabits.core.backup import backup_to_telegram
+from beaverhabits.core.backup import (
+    TelegramUserConfigError,
+    async_backup_to_telegram,
+    sanitize_telegram_error,
+)
 from beaverhabits.frontend.components import redirect
 from beaverhabits.logger import logger
 from beaverhabits.storage import get_user_dict_storage, session_storage
@@ -204,7 +208,6 @@ async def get_activated_users() -> Sequence[User]:
 
 async def backup_all_users():
     for user in await get_activated_users():
-        logger.info(f"Backing up habit list for user {user.email}...")
         habit_list = await get_user_habit_list(user)
         if habit_list is None:
             logger.warning(f"Failed to load habit list for user {user.email}")
@@ -212,15 +215,22 @@ async def backup_all_users():
 
         backup = habit_list.backup
         if not backup.telegram_bot_token or not backup.telegram_chat_id:
-            logger.warning(f"User {user.email} has no backup settings")
+            logger.debug(f"User {user.email} has no backup settings")
             continue
 
+        logger.info(f"Backing up habit list for user {user.email}...")
         try:
-            backup_to_telegram(
+            await async_backup_to_telegram(
                 backup.telegram_bot_token, backup.telegram_chat_id, habit_list
             )
+        except TelegramUserConfigError as e:
+            logger.warning(
+                f"Skipped backup for user {user.email} (invalid/revoked Telegram settings): {e}"
+            )
         except Exception as e:
-            logger.error(f"Failed to backup habit list for user {user.email}: {e}")
+            logger.error(
+                f"Failed to backup habit list for user {user.email}: {sanitize_telegram_error(e)}"
+            )
         else:
             logger.info(f"Successfully backed up habit list for user {user.email}")
 
@@ -337,6 +347,9 @@ async def update_default_chips(
 def apply_theme_style() -> None:
     try:
         custom_css = app.storage.user.get("custom_css", "")
+    except (AssertionError, RuntimeError) as e:
+        logger.debug(f"Skipped reading custom CSS: {e}")
+        return None
     except Exception as e:
         logger.error(f"Failed to get custom CSS: {e}")
         return None
@@ -348,7 +361,9 @@ def apply_theme_style() -> None:
 
 async def promote_user_to_pro(email: str, pro: bool = True) -> None:
     customer = await crud.get_or_create_user_identity(email, email, "", {})
-    await crud.update_user_identity(customer.email, {}, activate=pro)
+    await crud.update_user_identity(
+        customer.customer_id, customer.data or {}, activate=pro
+    )
 
 
 async def set_user_cookies(user: User) -> None:
@@ -356,16 +371,23 @@ async def set_user_cookies(user: User) -> None:
     if settings.ENABLE_PLAN is False:
         return
 
+    client = ui.context.client
+    cookies_set = False
+
     async def set_cookies_task():
-        # Set email cookie (add more properties as needed)
-        ui.run_javascript(
-            f'document.cookie = "email={user.email}; path=/; SameSite=Lax";'
-        )
+        nonlocal cookies_set
+        if cookies_set or client.is_deleted:
+            return
+        cookies_set = True
+        with client:
+            ui.run_javascript(
+                f'document.cookie = "email={user.email}; path=/; SameSite=Lax";'
+            )
 
-        customer = await crud.get_user_identity(user.email)
-        is_pro = customer.activated if customer else False
-        ui.run_javascript(
-            f'document.cookie = "is_pro={str(is_pro).lower()}; path=/; SameSite=Lax";'
-        )
+            customer = await crud.get_user_identity(user.email)
+            is_pro = customer.activated if customer else False
+            ui.run_javascript(
+                f'document.cookie = "is_pro={str(is_pro).lower()}; path=/; SameSite=Lax";'
+            )
 
-    ui.timer(0.1, set_cookies_task, once=True)
+    client.on_connect(set_cookies_task)

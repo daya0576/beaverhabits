@@ -43,8 +43,11 @@ class DictRecord(CheckedRecord, DictStorage):
 
     @property
     def day(self) -> datetime.date:
-        date = datetime.datetime.strptime(self.data["day"], DAY_MASK)
-        return date.date()
+        raw = self.data["day"]
+        try:
+            return datetime.date.fromisoformat(raw)
+        except ValueError:
+            return datetime.datetime.strptime(raw, DAY_MASK).date()
 
     @property
     def done(self) -> bool:
@@ -73,8 +76,15 @@ class HabitDataCache:
         self.refresh()
 
     def refresh(self):
-        self.ticked_days = [r.day for r in self.habit.records if r.done]
-        self.ticked_data = {r.day: r for r in self.habit.records}
+        ticked_days: list[datetime.date] = []
+        ticked_data: dict[datetime.date, DictRecord] = {}
+        for r in self.habit.records:
+            day = r.day
+            ticked_data[day] = r
+            if r.done:
+                ticked_days.append(day)
+        self.ticked_days = ticked_days
+        self.ticked_data = ticked_data
 
 
 @dataclass
@@ -316,9 +326,16 @@ class DictHabitList(HabitList[DictHabit], DictStorage):
         self.data["backup"] = value.to_dict()
 
     async def get_habit_by(self, habit_id: str) -> DictHabit | None:
-        for habit in self.habits:
-            if habit.id == habit_id:
-                return habit
+        for d in self.data["habits"]:
+            existing_id = d.get("id")
+            if existing_id is not None:
+                if existing_id == habit_id:
+                    return DictHabit(d, self)
+            else:
+                habit = DictHabit(d, self)
+                if habit.id == habit_id:
+                    return habit
+        return None
 
     async def add(self, name: str, tags: list | None = None) -> str:
         id = generate_short_hash(name)

@@ -1,10 +1,12 @@
 import asyncio
 import calendar
 import datetime
+import html
 import os
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Callable, Optional, Self
+from urllib.parse import unquote
 
 from dateutil.relativedelta import relativedelta
 from nicegui import app, events, ui
@@ -14,7 +16,7 @@ from nicegui.elements.button import Button
 from beaverhabits import utils, views
 from beaverhabits.accessibility import index_total_badge_alternative_text
 from beaverhabits.configs import TagSelectionMode, settings
-from beaverhabits.core.backup import backup_to_telegram
+from beaverhabits.core.backup import async_backup_to_telegram
 from beaverhabits.core.completions import CStatus, get_habit_date_completion
 from beaverhabits.core.note import update_square_style_context
 from beaverhabits.frontend import icons
@@ -301,6 +303,8 @@ class HabitCheckBox(ui.checkbox):
             async with asyncio.timeout(0.2):
                 await self.hold.wait()
         except asyncio.TimeoutError:
+            if self.is_deleted or not self.client.has_socket_connection:
+                return
             # Long press diaglog
             value = await note_tick(self.habit, self.day)
             if value is not None:
@@ -644,6 +648,119 @@ class CalendarHeatmap:
         ]
 
 
+def _calendar_square_styles(
+    day: datetime.date,
+    record,
+    status: list[CStatus],
+    dark: bool | None,
+) -> tuple[dict, dict]:
+    unchecked_text_color = checked_text_color = "rgb(255,255,255)"
+    unchecked_color, checked_color = "rgb(54,54,54)", icons.PRIMARY_COLOR
+    if dark == False:
+        unchecked_color = "rgb(222,222,222)"
+        unchecked_text_color = "rgb(100,100,100)"
+
+    if CStatus.PERIOD_DONE in status:
+        if dark:
+            unchecked_color = "rgb(40,87,141)"
+        else:
+            unchecked_color = "rgb(201,213,226)"
+
+    unchecked_style = dict(
+        fill_color=unchecked_color,
+        bg_color=unchecked_color,
+        text=day.day,
+        text_color=unchecked_text_color,
+        decoration="",
+        mask_height=0,
+    )
+    checked_style = dict(
+        fill_color=checked_color,
+        bg_color=unchecked_color,
+        text=day.day,
+        text_color=checked_text_color,
+        decoration="",
+        mask_height=0,
+    )
+
+    if record and (text := record.text):
+        tags = [word[1:] for word in text.split() if word.startswith("#") and len(word) > 1]
+        if tags:
+            update_square_style_context(tags, checked_style)
+
+    return unchecked_style, checked_style
+
+
+def _build_readonly_heat_map_html(
+    habit: Habit,
+    calendar: CalendarHeatmap,
+    status_map: dict[datetime.date, list[CStatus]],
+) -> str:
+    dark = get_user_dark_mode()
+    ticked_data = habit.ticked_data
+    habit_key = html.escape(str(habit.id))
+    parts: list[str] = ['<div class="flex flex-col gap-0">']
+
+    # Headers
+    parts.append('<div class="flex flex-nowrap gap-0">')
+    for header in calendar.headers:
+        parts.append(
+            '<span class="text-gray-600 dark:text-gray-300 text-center" '
+            'style="width:20px;line-height:18px;font-size:9px;flex:none">'
+            f"{html.escape(header)}</span>"
+        )
+    parts.append('<span style="width:22px;flex:none"></span></div>')
+
+    # Day matrix
+    font_family = "Roboto,-apple-system,Helvetica Neue,Helvetica,Arial,sans-serif"
+    for i, weekday_days in enumerate(calendar.data):
+        parts.append('<div class="flex flex-nowrap gap-0 items-center">')
+        for day in weekday_days:
+            if day <= calendar.today:
+                record = ticked_data.get(day)
+                status = status_map.get(day, [])
+                unchecked_style, checked_style = _calendar_square_styles(
+                    day, record, status, dark
+                )
+                style = checked_style if (record and record.done) else unchecked_style
+                label = html.escape(unquote(str(style["text"])))
+                mask_h = float(style.get("mask_height") or 0)
+                decoration = style.get("decoration", "")
+                if mask_h > 0:
+                    mask_id = f"m-{habit_key}-{day.toordinal()}"
+                    rects = (
+                        f"<rect x='1' y='1' width='18' height='18' rx='2.5' fill='{style['bg_color']}'/>"
+                        f"<rect x='1' y='1' width='18' height='18' rx='2.5' fill='{style['fill_color']}' mask='url(#{mask_id})'/>"
+                        f"<defs><mask id='{mask_id}'>"
+                        f"<rect width='20' height='20' fill='white'/>"
+                        f"<rect x='1' y='1' width='18' height='{mask_h}' fill='black'/>"
+                        f"</mask></defs>"
+                    )
+                else:
+                    rects = (
+                        f"<rect x='1' y='1' width='18' height='18' rx='2.5' fill='{style['fill_color']}'/>"
+                    )
+                parts.append(
+                    "<svg width='20' height='20' viewBox='0 0 20 20' style='display:inline-block;flex:none'>"
+                    f"{rects}"
+                    f"<text x='10' y='10' text-anchor='middle' dominant-baseline='central' "
+                    f"fill='{style['text_color']}' font-size='8' "
+                    f"style='font-family:{font_family};{decoration}'>{label}</text>"
+                    "</svg>"
+                )
+            else:
+                parts.append('<span style="width:20px;height:20px;flex:none"></span>')
+
+        parts.append(
+            '<span class="indent-1.5 text-gray-600 dark:text-gray-300" '
+            'style="width:22px;line-height:20px;font-size:9px;flex:none">'
+            f"{html.escape(calendar.week_days[i])}</span></div>"
+        )
+
+    parts.append("</div>")
+    return "".join(parts)
+
+
 class CalendarCheckBox(ui.checkbox):
     def __init__(
         self,
@@ -677,48 +794,9 @@ class CalendarCheckBox(ui.checkbox):
             self.on("long-press", self._async_long_press_task)
 
     def _icon_svg(self):
-        # Customize icon colors
-        unchecked_text_color = checked_text_color = "rgb(255,255,255)"
-        unchecked_color, checked_color = "rgb(54,54,54)", icons.PRIMARY_COLOR
-        dark = get_user_dark_mode()
-        if dark == False:
-            unchecked_color = "rgb(222,222,222)"
-            unchecked_text_color = "rgb(100,100,100)"
-
-        # Period done -> Normalization + Linear Interpolation
-        if CStatus.PERIOD_DONE in self.status:
-            if dark:
-                unchecked_color = "rgb(40,87,141)"
-            else:
-                # Interpolation with .25
-                unchecked_color = "rgb(201,213,226)"
-
-        unchecked_style, checked_style = dict(
-            fill_color=unchecked_color,
-            bg_color=unchecked_color,
-            text=self.day.day,
-            text_color=unchecked_text_color,
-            decoration="",
-            mask_height=0,
-        ), dict(
-            fill_color=checked_color,
-            bg_color=unchecked_color,
-            text=self.day.day,
-            text_color=checked_text_color,
-            decoration="",
-            mask_height=0,
+        unchecked_style, checked_style = _calendar_square_styles(
+            self.day, self.record, self.status, get_user_dark_mode()
         )
-
-        # Customize icon text decoration
-        if self.record and (text := self.record.text):
-            words = text.split()
-            tags = [
-                word[1:] for word in words if word.startswith("#") and len(word) > 1
-            ]
-
-            # update_square_style_context(tags, unchecked_style)
-            update_square_style_context(tags, checked_style)
-
         return (
             icons.get_or_create_square_svg(**unchecked_style),
             icons.get_or_create_square_svg(**checked_style),
@@ -734,6 +812,8 @@ class CalendarCheckBox(ui.checkbox):
             self.refresh()
 
     async def _async_long_press_task(self):
+        if self.is_deleted or not self.client.has_socket_connection:
+            return
         # Long press diaglog
         value = await note_tick(self.habit, self.day)
         if value is not None:
@@ -754,6 +834,13 @@ def habit_heat_map(
 
     # Habit completions
     status_map = get_habit_date_completion(habit, calendar.first_day, today)
+
+    if readonly:
+        ui.html(
+            _build_readonly_heat_map_html(habit, calendar, status_map),
+            sanitize=False,
+        )
+        return
 
     with ui.column().classes("gap-0"):
         # Headers
@@ -1022,6 +1109,9 @@ class TagManager:
     def get_all() -> set[str]:
         try:
             return set(app.storage.user.get("index_tags_filter", []))
+        except (AssertionError, RuntimeError) as e:
+            logger.debug(f"Skipped reading tag filters: {e}")
+            return set()
         except Exception as e:
             logger.error(f"Failed to get tags: {e}")
             return set()
@@ -1192,10 +1282,10 @@ def habit_backup_dialog(habit_list: HabitList) -> ui.dialog:
             return
 
         try:
-            backup_to_telegram(bot_token, telegram_id, habit_list)
+            await async_backup_to_telegram(bot_token, telegram_id, habit_list)
             ui.notify("Backup test success", color="positive")
-        except Exception:
-            logger.exception("Failed to send backup")
+        except Exception as e:
+            logger.error(f"Failed to send backup: {e}")
             ui.notify(f"Invalid Telegram ID: {telegram_id}", color="negative")
 
     with ui.dialog() as dialog, ui.card().props("flat") as card:
@@ -1379,15 +1469,25 @@ def habit_name_menu(
     root_path = get_root_path()
     target_page = os.path.join(root_path, "habits", str(habit.id))
 
-    edit_dialog = habit_edit_dialog(habit)
-    copy_dialog = habit_edit_dialog(habit.copy())
+    edit_dialog: ui.dialog | None = None
+    copy_dialog: ui.dialog | None = None
 
     async def edit_habit():
+        nonlocal edit_dialog
+        if edit_dialog is None:
+            with name.client.content:
+                edit_dialog = habit_edit_dialog(habit)
+        edit_dialog.open()
         result = await edit_dialog
         if refresh and result:
             refresh()
 
     async def copy_habit():
+        nonlocal copy_dialog
+        if copy_dialog is None:
+            with name.client.content:
+                copy_dialog = habit_edit_dialog(habit.copy())
+        copy_dialog.open()
         result = await copy_dialog
         if refresh and result:
             refresh()

@@ -151,9 +151,22 @@ cython_debug/
 
 *.swp
 *.db
+*.bin
 .nicegui
 test.db
 .idea/
+.vscode/
+.claude/
+.github/
+.git
+.ruff_cache/
 .user/
 screenshots/
+tests/
+docs/
+fly/
+openclaw/
 tags
+statics/astro/*
+!statics/astro/dist
+!statics/astro/dist/**

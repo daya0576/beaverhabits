@@ -45,34 +45,46 @@ def on_connect_task(fn):
 
 @on_connect_task
 async def fetch_user_timezone() -> None:
-    timezone = await ui.run_javascript(
-        "Intl.DateTimeFormat().resolvedOptions().timeZone"
-    )
-    app.storage.user[TIME_ZONE_KEY] = timezone
-    logger.info(f"User timezone from browser: {timezone}")
+    try:
+        timezone = await ui.run_javascript(
+            "Intl.DateTimeFormat().resolvedOptions().timeZone", timeout=5.0
+        )
+        if timezone:
+            app.storage.user[TIME_ZONE_KEY] = timezone
+            logger.info(f"User timezone from browser: {timezone}")
+    except (TimeoutError, RuntimeError, AssertionError) as e:
+        logger.debug(f"Skipped fetching user timezone: {e}")
 
 
 async def get_or_create_user_timezone() -> str:
     if settings.TIME_ZONE:
         return settings.TIME_ZONE
 
-    if timezone := app.storage.user.get(TIME_ZONE_KEY):
-        return timezone
+    try:
+        if timezone := app.storage.user.get(TIME_ZONE_KEY):
+            return timezone
+    except (AssertionError, RuntimeError) as e:
+        logger.debug(f"Could not read user timezone from storage: {e}")
+        return "UTC"
 
-    ui.context.client.on_connect(fetch_user_timezone)
+    try:
+        ui.context.client.on_connect(fetch_user_timezone)
+    except RuntimeError as e:
+        logger.debug(f"Could not register fetch_user_timezone on connect: {e}")
 
     return "UTC"
 
 
 @on_connect_task
 async def fetch_user_dark_mode() -> None:
-    if app.storage.user.get(DARK_MODE_KEY) is not None:
-        return
-
     try:
-        dark = await ui.run_javascript("Quasar.Dark.isActive")
+        if app.storage.user.get(DARK_MODE_KEY) is not None:
+            return
+        dark = await ui.run_javascript("Quasar.Dark.isActive", timeout=5.0)
         app.storage.user[DARK_MODE_KEY] = dark
         logger.info(f"User dark mode from browser: {dark}")
+    except (TimeoutError, RuntimeError, AssertionError) as e:
+        logger.debug(f"Skipped fetching user dark mode: {e}")
     except Exception as e:
         logger.error(f"Error fetching user dark mode: {e}")
 
@@ -84,6 +96,8 @@ def set_user_dark_mode(dark: bool) -> None:
     try:
         app.storage.user[DARK_MODE_KEY] = dark
         logger.info(f"User dark mode set to: {dark}")
+    except (AssertionError, RuntimeError) as e:
+        logger.debug(f"Skipped setting user dark mode: {e}")
     except Exception as e:
         logger.error(f"Error setting user dark mode: {e}")
 
@@ -94,6 +108,9 @@ def get_user_dark_mode() -> bool | None:
 
     try:
         dark = app.storage.user.get(DARK_MODE_KEY)
+    except (AssertionError, RuntimeError) as e:
+        logger.debug(f"Skipped reading user dark mode: {e}")
+        dark = None
     except Exception as e:
         logger.error(f"Error get user dark mode: {e}")
         dark = None
@@ -135,8 +152,12 @@ def get_or_create_user_timezone_sync() -> str:
     try:
         if timezone := app.storage.user.get(TIME_ZONE_KEY):
             return timezone
+    except (AssertionError, RuntimeError) as e:
+        logger.debug(f"Skipped reading user timezone from storage: {e}")
+        return "UTC"
     except Exception as e:
         logger.error(f"Error reading user timezone from storage: {e}")
+        return "UTC"
 
     try:
         ui.context.client.on_connect(fetch_user_timezone)

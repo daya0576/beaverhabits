@@ -1,8 +1,7 @@
 import asyncio
 
 from loguru import logger
-from nicegui import background_tasks, core
-from nicegui.storage import observables
+from nicegui import background_tasks, core, observables
 
 from beaverhabits.app import crud
 from beaverhabits.app.db import User

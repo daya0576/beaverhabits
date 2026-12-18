@@ -16,14 +16,18 @@ from beaverhabits.storage.storage import (
 
 
 async def item_drop(e, habit_list: HabitList):
-    new_index = e.args["new_index"]
-    logger.info(f"Item drop: {e.args['id']} -> {new_index}")
+    raw_id = str(e.args.get("id", "")).removeprefix("ng-").removeprefix("c")
+    new_index = e.args.get("new_index")
+    logger.info(f"Item drop: {e.args.get('id')} -> {new_index}")
+    if not raw_id.isdigit() or new_index is None:
+        return
 
     # Move element
     elements = ui.context.client.elements
-    dragged = elements[int(e.args["id"][1:])]
-    assert dragged.parent_slot is not None
-    dragged.move(target_index=e.args["new_index"])
+    dragged = elements.get(int(raw_id))
+    if dragged is None or dragged.parent_slot is None:
+        return
+    dragged.move(target_index=new_index)
 
     # Unarchive dragged habit
     is_archived = False

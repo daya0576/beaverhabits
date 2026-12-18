@@ -131,9 +131,13 @@ def refresh_habit_list_when_today_changes(
     days: list[datetime.date], habits: HabitList
 ) -> None:
     rendered_today = max(days)
+    client = ui.context.client
+    timer_started = False
 
     async def refresh_if_needed() -> None:
         nonlocal rendered_today
+        if client.is_deleted or not client.has_socket_connection:
+            return
         today = await utils.get_user_today_date()
         if today == rendered_today:
             return
@@ -143,7 +147,15 @@ def refresh_habit_list_when_today_changes(
             new_days = list(reversed(new_days))
         habit_list_ui.refresh(new_days, get_active_habits(habits))
 
-    ui.timer(60, refresh_if_needed, immediate=False)
+    def start_timer() -> None:
+        nonlocal timer_started
+        if timer_started or client.is_deleted:
+            return
+        timer_started = True
+        with client:
+            ui.timer(60, refresh_if_needed, immediate=False)
+
+    client.on_connect(start_timer)
 
 
 @ui.refreshable

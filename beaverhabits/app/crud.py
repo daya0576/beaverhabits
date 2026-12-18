@@ -3,7 +3,7 @@ import uuid
 from typing import Sequence
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 
 from beaverhabits.logger import logger
 
@@ -109,8 +109,10 @@ async def get_or_create_user_identity(
 ) -> UserIdentityModel:
     async with get_async_session_context() as session:
         stmt = select(UserIdentityModel).where(
-            UserIdentityModel.email == email,
-            UserIdentityModel.customer_id == customer_id,
+            or_(
+                UserIdentityModel.email == email,
+                UserIdentityModel.customer_id == customer_id,
+            )
         )
         result = await session.execute(stmt)
         user_identity = result.scalar()
@@ -126,7 +128,19 @@ async def get_or_create_user_identity(
             await session.commit()
             logger.info(f"[CRUD] User identity created: {user_identity}")
         else:
-            logger.info(f"[CRUD] User identity query: {user_identity}")
+            updated = False
+            if provider and user_identity.customer_id != customer_id:
+                user_identity.customer_id = customer_id
+                user_identity.provider = provider
+                updated = True
+            if data and user_identity.data != data:
+                user_identity.data = data
+                updated = True
+            if updated:
+                await session.commit()
+                logger.info(f"[CRUD] User identity synced: {user_identity}")
+            else:
+                logger.info(f"[CRUD] User identity query: {user_identity}")
 
         return user_identity
 

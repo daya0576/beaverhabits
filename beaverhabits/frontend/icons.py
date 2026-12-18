@@ -52,6 +52,15 @@ STAR_FULL = SVG_TEMPLATE.format(height="24", color="rgb(158,158,158)", data="m30
 SORT = SVG_TEMPLATE.format(height="24", color="rgb(255,255,255)", data="M336.16-453.85v-291.23L222.77-631.69 180-673.85 366.15-860l186.16 186.15-42.77 42.16-113.39-113.39v291.23h-59.99ZM593.46-100 407.31-286.15l42.77-42.16 113.38 113.39v-291.23h60v291.23l113.39-113.39 42.76 42.16L593.46-100Z")
 
 SQUARE_TODAY_CIRCLE = "<circle cx='10' cy='10' r='7' fill='none' stroke='white' stroke-width='0.5' opacity='0.3'/>"
+SQUARE_SIMPLE = """\
+img:data:image/svg+xml;charset=utf8,\
+<svg viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'>\
+<rect x='1' y='1' width='18' height='18' rx='2.5' fill='{fill_color}'/>\
+<text x='10' text-anchor='middle' y='10' dominant-baseline='central' fill='{text_color}' font-size='8' \
+style='font-family: Roboto,-apple-system,Helvetica Neue,Helvetica,Arial,sans-serif;{decoration}'>{text}</text>\
+</svg>\
+"""
+
 SQUARE = """\
 img:data:image/svg+xml;charset=utf8,\
 <svg viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'>\
@@ -67,8 +76,11 @@ img:data:image/svg+xml;charset=utf8,\
 </svg>\
 """
 
-@lru_cache
+@lru_cache(maxsize=2048)
 def get_or_create_square_svg(*args, **kwargs) -> str:
+    mask_height = kwargs.get("mask_height", 0)
+    if not args and (not mask_height or float(mask_height) <= 0):
+        return SQUARE_SIMPLE.format(**kwargs)
     return SQUARE.format(*args, **kwargs)
 
 
