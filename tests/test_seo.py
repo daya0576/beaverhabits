@@ -16,9 +16,9 @@ def test_astro_routes_get_and_head(tmp_path, monkeypatch):
     repo_statics = os.path.join(os.path.dirname(os.path.dirname(__file__)), "statics")
     shutil.copytree(repo_statics, tmp_path / "statics")
     astro_dist = tmp_path / "statics" / "astro" / "dist"
-    (astro_dist / "_astro").mkdir(parents=True)
-    (astro_dist / "landing").mkdir(parents=True)
-    (astro_dist / "privacy" / "ios").mkdir(parents=True)
+    (astro_dist / "_astro").mkdir(parents=True, exist_ok=True)
+    (astro_dist / "landing").mkdir(parents=True, exist_ok=True)
+    (astro_dist / "privacy" / "ios").mkdir(parents=True, exist_ok=True)
     (astro_dist / "index.html").write_text("<html><title>Home</title></html>")
     (astro_dist / "privacy" / "ios" / "index.html").write_text("<html><title>iOS Privacy</title></html>")
 

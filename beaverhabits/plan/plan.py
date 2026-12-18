@@ -1,4 +1,4 @@
-import asyncio
+import inspect
 import random
 
 from nicegui import app, ui
@@ -61,7 +61,7 @@ def pro_required(msg: str, rate: float = 1.0):
             else:
                 redirect_pricing(msg)
 
-        if asyncio.iscoroutinefunction(func):
+        if inspect.iscoroutinefunction(func):
             return wrapper_async
         return wrapper_sync
 

@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from functools import wraps
 from typing import Callable, Optional
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi import Request as FastAPIRequest
 from paddle_billing.Notifications import Secret, Verifier
 from paddle_billing.Notifications.Requests import Request
@@ -51,7 +51,10 @@ def callback(event: str):
 @callback("customer.created")
 @callback("customer.updated")
 async def customer_created(data: dict) -> None:
-    email, customer_id = data["email"], data["id"]
+    email, customer_id = data.get("email"), data.get("id")
+    if not email or not customer_id:
+        logger.warning("Customer webhook missing email or id in payload")
+        return
     await crud.get_or_create_user_identity(
         email, customer_id, provider="paddle", data=data
     )
@@ -69,40 +72,49 @@ async def transaction(data: dict) -> None:
 
 @callback("adjustment.updated")
 async def refund(data: dict) -> None:
-    if action := data.get("action") != "refund":
+    if (action := data.get("action")) != "refund":
         logger.warning(f"Unknown adjustment action: {action}")
         return
 
-    if status := data.get("status") != "approved":
+    if (status := data.get("status")) != "approved":
         logger.warning(f"Unknown adjustment status: {status}")
         return
 
-    customer_id = data["customer_id"]
+    customer_id = data.get("customer_id")
+    if not customer_id:
+        logger.warning("Refund adjustment missing customer_id in payload")
+        return
     await crud.update_user_identity(customer_id, data=data, activate=False)
     logger.info(f"Refund for customer_id: {customer_id}")
 
 
 @router.post("/callback", include_in_schema=False)
 async def webhook(data: dict, request: FastAPIRequest) -> dict:
+    raw_body = await request.body()
     paddle_request = PaddleRequest(
-        body=await request.body(),
-        content=await request.body(),
-        data=await request.body(),
-        headers=PaddleHeaders(data=dict(request.headers)),
+        body=raw_body,
+        content=raw_body,
+        data=raw_body,
+        headers=PaddleHeaders(data={k.lower(): v for k, v in request.headers.items()}),
     )
-    integrity_check = Verifier().verify(
-        paddle_request, Secret(settings.PADDLE_CALLBACK_KEY)
-    )
+    try:
+        integrity_check = Verifier().verify(
+            paddle_request, Secret(settings.PADDLE_CALLBACK_KEY)
+        )
+    except Exception as e:
+        logger.warning(f"Paddle webhook signature verification error: {e}")
+        raise HTTPException(status_code=400, detail="Invalid webhook signature") from None
     if not integrity_check:
-        raise ValueError("Integrity check failed")
+        logger.warning("Paddle webhook integrity check failed")
+        raise HTTPException(status_code=400, detail="Integrity check failed")
 
-    event_id, event_name = data["notification_id"], data["event_type"]
-    if event_name not in CALLBACKS:
+    event_id, event_name = data.get("notification_id"), data.get("event_type")
+    if not event_name or event_name not in CALLBACKS:
         logger.warning(f"Unknown event: {event_name}, event_id: {event_id}")
         return {"status": "unknown event"}
 
     logger.info(f"Received event: {event_name}, event_id: {event_id}")
-    await CALLBACKS[event_name](data["data"])
+    await CALLBACKS[event_name](data.get("data") or {})
     return {"status": "success"}
 
 

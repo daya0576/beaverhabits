@@ -63,7 +63,8 @@ async def google_auth(credential: str = Form(...)) -> RedirectResponse:
     app.storage.user["user_info"] = user_info
 
     email = user_info.get("email")
-    assert email, "Email must be provided"
+    if not email:
+        raise HTTPException(status_code=400, detail="Email must be provided")
     user = await auth.user_get_by_email(email)
     logger.info(f"Retrieved user from database: {user}")
     if user is None:

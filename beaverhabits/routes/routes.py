@@ -50,7 +50,8 @@ from beaverhabits.utils import dummy_days, fetch_user_dark_mode, get_user_today_
 
 UNRESTRICTED_PAGE_ROUTES = ("/login", "/register")
 SESSION_REFRESH_KEY = "refreshed_at"
-STATIC_PATH_PREFIXES = ("/_nicegui/", "/statics/")
+STATIC_PATH_PREFIXES = ("/_nicegui/", "/statics/", "/_astro/", "/landing/")
+AUTH_BYPASS_PATHS = ("/health", "/robots.txt", "/llms.txt", "/sitemap.xml")
 
 
 def maybe_refresh_session(
@@ -379,10 +380,29 @@ def init_gui_routes(fastapi_app: FastAPI):
             if exception.status_code == status.HTTP_429_TOO_MANY_REQUESTS:
                 ui.notify(f"An error occurred: {exception}", type="negative")
 
+    async def _get_auth_token_safe(request: Request) -> str | None:
+        try:
+            return app.storage.user.get("auth_token")
+        except AssertionError:
+            session = request.scope.get("session")
+            if isinstance(session, dict) and (session_id := session.get("id")):
+                await app.storage._create_user_storage(session_id)
+                return app.storage.user.get("auth_token")
+            return None
+        except RuntimeError:
+            return None
+
     @app.middleware("http")
     async def AuthMiddleware(request: Request, call_next):
-        logger.debug(f"AuthMiddleware: {request.url.path}")
-        if token := app.storage.user.get("auth_token"):
+        path = request.url.path
+        if path.startswith(STATIC_PATH_PREFIXES) or path in AUTH_BYPASS_PATHS:
+            response = await call_next(request)
+            if path.startswith("/_nicegui/"):
+                response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            return response
+
+        logger.debug(f"AuthMiddleware: {path}")
+        if token := await _get_auth_token_safe(request):
             # Remove original authorization header
             request.scope["headers"] = [
                 e for e in request.scope["headers"] if e[0] != b"authorization"
@@ -394,22 +414,11 @@ def init_gui_routes(fastapi_app: FastAPI):
 
         response = await call_next(request)
         if response.status_code == 401:
-            # root_path = request.scope["root_path"]
-            # app.storage.user["referrer_path"] = request.url.path.removeprefix(root_path)
             return RedirectResponse("/login")
 
-        if response.status_code < 400 and app.storage.user.get("auth_token"):
+        if response.status_code < 400 and (token or await _get_auth_token_safe(request)):
             maybe_refresh_session(request)
 
-        return response
-
-    @app.middleware("http")
-    async def StaticFilesCacheMiddleware(request: Request, call_next):
-        response = await call_next(request)
-
-        path = request.url.path
-        if path.startswith("/_nicegui/"):
-            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return response
 
     oneyear = 365 * 24 * 60 * 60
