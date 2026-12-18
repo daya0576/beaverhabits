@@ -107,6 +107,11 @@ body {
   -webkit-highlight: none;
 }
 
+/* Hide Quasar's sticky hover circle after taps while keeping keyboard focus visible. */
+body.mobile .theme-icon-checkbox:not(:focus-visible) .q-checkbox__inner::before {
+  content: none;
+}
+
 .body--light {
   background-color: #f9f9f9;
   color: #121212;
