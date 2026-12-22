@@ -103,6 +103,20 @@ def init_astro_routes(fastapi_app: FastAPI) -> None:
         async def ios_privacy():
             return FileResponse("statics/astro/dist/privacy/ios/index.html", media_type="text/html")
 
+        for guide_slug in ("self-hosted", "without-goals", "ios"):
+            guide_html = f"statics/astro/dist/{guide_slug}/index.html"
+            if os.path.isfile(guide_html):
+                def _register_guide(slug: str, html_path: str) -> None:
+                    @fastapi_app.api_route(f"/{slug}", methods=["GET", "HEAD"])
+                    async def _guide_page():
+                        return FileResponse(html_path, media_type="text/html")
+
+                    @fastapi_app.api_route(f"/{slug}/", methods=["GET", "HEAD"])
+                    async def _guide_redirect():
+                        return RedirectResponse(url=f"/{slug}", status_code=301)
+
+                _register_guide(guide_slug, guide_html)
+
     else:
         logger.warning(
             f"Astro dist path not found: {ASTRO_DIST_PATH}, skipping static file mount"

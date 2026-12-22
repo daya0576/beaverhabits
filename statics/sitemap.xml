@@ -7,7 +7,7 @@
   <!-- Homepage -->
   <url>
     <loc>https://beaverhabits.com/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -15,9 +15,33 @@
   <!-- Demo Page -->
   <url>
     <loc>https://beaverhabits.com/demo</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+  </url>
+
+  <!-- Self-Hosting Docker Guide -->
+  <url>
+    <loc>https://beaverhabits.com/self-hosted</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Habit Tracking Without Goals -->
+  <url>
+    <loc>https://beaverhabits.com/without-goals</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Offline-First iOS & iPadOS App Guide -->
+  <url>
+    <loc>https://beaverhabits.com/ios</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 
   <!-- Privacy Policy -->

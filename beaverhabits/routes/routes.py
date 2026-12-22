@@ -82,7 +82,7 @@ def maybe_refresh_session(
     return True
 
 
-@ui.page("/demo", title="Live Demo - Beaver Habit Tracker")
+@ui.page("/demo", title="Interactive Live Demo (No Sign-Up) - Beaver Habit Tracker")
 async def demo_index_page() -> None:
     days = await dummy_days(settings.INDEX_HABIT_DATE_COLUMNS)
     habit_list = views.get_or_create_session_habit_list(days)

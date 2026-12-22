@@ -60,9 +60,9 @@ def custom_headers(
     path = page_path()
     page_url = "https://beaverhabits.com" + path
     is_demo_home = path == "/demo"
-    meta_title = title or ("Live Demo - Beaver Habit Tracker" if is_demo_home else const.PAGE_TITLE)
+    meta_title = title or ("Interactive Live Demo (No Sign-Up) - Beaver Habit Tracker" if is_demo_home else const.PAGE_TITLE)
     meta_description = description or (
-        "Try the interactive Beaver Habit Tracker live demo in your browser—minimalist open-source, self-hosted & iOS habit tracker without goals, no sign-up required."
+        "Try Beaver Habit Tracker live in your browser with no sign-up required. Check off daily habits, press-and-hold to add notes, and explore streak heatmaps in this minimalist open-source & iOS habit tracker."
         if is_demo_home
         else "A minimal habit tracking app without Goals. Track your daily habits with a simple, privacy-focused interface."
     )
