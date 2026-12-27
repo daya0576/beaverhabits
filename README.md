@@ -36,6 +36,10 @@ Zero configuration, high availability, and low latency powered by global edge ne
 
 ## Self-Hosting
 
+### Unraid
+
+Simply search for "Beaver Habit Tracker" in the Community Apps store!
+
 ### Docker
 
 ```bash
@@ -76,9 +80,9 @@ To avoid [permission issues](https://github.com/daya0576/beaverhabits/discussion
 
 | Platform | Description |
 | --- | --- |
-| Unraid | Simply search for "Beaver Habit Tracker" in the Community Apps store! |
 | Easypanel | [Easypanel](https://easypanel.io/) can deploy Beaver Habit Tracker with one click using its [official template](https://easypanel.io/templates/beaverhabits), which runs the Docker image above with a persistent volume for you. |
 | Weeny Cloud | [Deploy Beaver Habit Tracker on Weeny Cloud](https://weeny.cloud/deploy/beaver-habit-tracker) with one click, persistent storage, and a private HTTPS URL. |
+| Simafri managed VPS | [This guide](https://www.simafri.com/en/guides/self-host-beaver-habits/) installs Beaver Habit Tracker on a VPS with Docker Compose, step by step: your own secrets, closed sign-ups, HTTPS, backups and updates. |
 
 ## Development
 
