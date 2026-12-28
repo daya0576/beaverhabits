@@ -4,6 +4,7 @@ import datetime
 from nicegui import app, ui
 
 from beaverhabits import utils
+from beaverhabits.configs import settings
 from beaverhabits.frontend.components import (
     CalendarHeatmap,
     habit_heat_map,
@@ -21,7 +22,7 @@ def streak_card(habit: Habit, today: datetime.date, weeks: int):
     with card(width=None):
         card_title(habit.name, target)
         ui.space().classes("h-1")
-        habit_calendar = CalendarHeatmap.build(today, weeks, calendar.MONDAY)
+        habit_calendar = CalendarHeatmap.build(today, weeks, settings.FIRST_DAY_OF_WEEK)
         habit_heat_map(habit, habit_calendar, readonly=True)
 
 
