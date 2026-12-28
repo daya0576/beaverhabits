@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env sh
 
 # use path of this example as working directory; enables starting this script from anywhere
 cd "$(dirname "$0")"
