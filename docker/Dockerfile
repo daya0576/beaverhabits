@@ -1,4 +1,4 @@
-FROM python:3.14-slim AS python-base
+FROM python:3.14-alpine AS python-base
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_COMPILE_BYTECODE=1 \
@@ -6,14 +6,17 @@ ENV PYTHONUNBUFFERED=1 \
     PYSETUP_PATH="/opt/pysetup" \
     VENV_PATH="/opt/pysetup/.venv"
 ENV PATH="$VENV_PATH/bin:$PATH"
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/python*/ensurepip \
+              /usr/local/lib/python*/site-packages/pip* \
+              /usr/local/lib/python*/site-packages/setuptools* \
+              /usr/local/lib/python*/site-packages/wheel* \
+              /usr/local/bin/pip*
 
 
 FROM python-base AS builder-base
 ARG UV_EXTRA_ARGS=""
-RUN apt-get update && apt-get install --no-install-recommends -y \
-        binutils \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache binutils
 COPY --from=ghcr.io/astral-sh/uv:0.9.18 /uv /bin/uv
 WORKDIR $PYSETUP_PATH
 
@@ -37,10 +40,10 @@ FROM python-base AS production
 EXPOSE 8080
 COPY --from=builder-base $VENV_PATH $VENV_PATH
 WORKDIR /app
-RUN mkdir -p /app/.user && chown nobody:0 /app /app/.user && chmod g+w /app /app/.user
-COPY --chown=nobody:0 --chmod=g+w start.sh healthcheck.py ./
-COPY --chown=nobody:0 --chmod=g+w beaverhabits ./beaverhabits
-COPY --chown=nobody:0 --chmod=g+w statics ./statics
+COPY --chown=nobody:0 start.sh healthcheck.py ./
+COPY --chown=nobody:0 beaverhabits ./beaverhabits
+COPY --chown=nobody:0 statics ./statics
+RUN mkdir -p /app/.user && chown nobody:0 /app /app/.user && chmod -R g+w /app
 USER nobody
 
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
