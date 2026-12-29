@@ -131,9 +131,10 @@ def _align_today(today: datetime.date) -> datetime.date:
             raise ValueError(
                 "ALIGN_TODAY_TO_DAY_OF_WEEK must be between 0 (Monday) and 6 (Sunday)."
             )
-        current_weekday = today.weekday()  # 0=Monday, 6=Sunday
-        target_weekday = settings.ALIGN_TODAY_TO_DAY_OF_WEEK
-        delta_days = target_weekday - current_weekday
+        first_weekday = settings.FIRST_DAY_OF_WEEK
+        current_offset = (today.weekday() - first_weekday) % 7
+        target_offset = (settings.ALIGN_TODAY_TO_DAY_OF_WEEK - first_weekday) % 7
+        delta_days = target_offset - current_offset
         today = today + datetime.timedelta(days=delta_days)
 
     return today
