@@ -67,7 +67,7 @@ def habit_page(today: datetime.date, habit: Habit):
             card_title("Last 3 Months", target)
             ui.space().classes("h-1")
             habit_calendar = CalendarHeatmap.build(
-                today, WEEKS_TO_DISPLAY, calendar.MONDAY
+                today, WEEKS_TO_DISPLAY, settings.FIRST_DAY_OF_WEEK
             )
             habit_heat_map(habit, habit_calendar, refresh=habit_page.refresh)
 

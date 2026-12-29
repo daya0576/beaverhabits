@@ -227,7 +227,9 @@ def ratelimiter(limit: int, window: int):
 
 def get_period_fist_day(date: datetime.date, period_type: str) -> datetime.date:
     if period_type == W:
-        date = date - datetime.timedelta(days=date.weekday())
+        date = date - datetime.timedelta(
+            days=(date.weekday() - settings.FIRST_DAY_OF_WEEK) % 7
+        )
     elif period_type == M:
         date = date.replace(day=1)
     elif period_type == Y:

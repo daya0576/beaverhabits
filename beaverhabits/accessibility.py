@@ -3,13 +3,15 @@ from datetime import timedelta
 
 from nicegui import ui
 
+from beaverhabits.configs import settings
+
 
 def build_weeks_text_alternative(
     today: datetime.date, ticked_days: list[datetime.date]
 ) -> str:
     text = "last 3 weeks progress: "
     for i in range(3):
-        end = today - timedelta(days=today.weekday() + 7 * i)
+        end = today - timedelta(days=(today.weekday() - settings.FIRST_DAY_OF_WEEK) % 7 + 7 * i)
         start = end - timedelta(days=7 * (i + 1))
         count = sum(1 for day in ticked_days if start <= day < end)
         text += f"{count} "
